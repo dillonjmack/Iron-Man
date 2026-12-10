@@ -122,6 +122,7 @@ input[type=number],input[type=text],input[type=date],input[type=time],select,tex
 textarea{min-height:80px}
 .seg3{display:flex;gap:6px;flex-wrap:wrap}
 .seg3 button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);font-weight:600;min-width:44px}
+[data-seg="qs"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg3 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 /* sheet */
@@ -218,7 +219,7 @@ const fmtD=s=>{const d=pd(s);return DOW[dow(s)]+' '+d.getDate()+' '+MON[d.getMon
 const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+'h'+(r?pad(r):''):r+'m'};
 const pace=s=>Math.floor(s/60)+':'+pad(Math.round(s%60));
 const ANCHOR='2026-12-07';
-const SPORT={swim:{n:'Swim',c:'var(--swim)'},bike:{n:'Bike',c:'var(--bike)'},run:{n:'Run',c:'var(--run)'},strength:{n:'Strength',c:'var(--strength)'},mobility:{n:'Prehab',c:'var(--mobility)'},rest:{n:'Rest',c:'var(--mobility)'},test:{n:'Test',c:'var(--race)'},race:{n:'Race',c:'var(--race)'}};
+const SPORT={swim:{n:'Swim',c:'var(--swim)'},bike:{n:'Bike',c:'var(--bike)'},run:{n:'Run',c:'var(--run)'},strength:{n:'Strength',c:'var(--strength)'},mobility:{n:'Prehab',c:'var(--mobility)'},rest:{n:'Rest',c:'var(--mobility)'},other:{n:'Other',c:'var(--mobility)'},test:{n:'Test',c:'var(--race)'},race:{n:'Race',c:'var(--race)'}};
 const ZC=['#cfd6de','#9fe0c4','#c8f53b','#ffd166','#ff9f5a','#ff5d73'];
 /* ---------- state ---------- */
 const DEF={gear:{goggles:true},lthr:178,bikeLthr:172,maxhr:198,rhr0:58,thr:345,css:180,ftp:0,
@@ -380,7 +381,8 @@ const HOW=[
 const howFor=t=>{const out=[];for(const[re,n,d]of HOW){if(re.test(t)&&!out.some(o=>o[0]===n))out.push([n,d]);if(out.length>=2)break}return out};
 /* ---------- gear ---------- */
 const GEAR=[
- {id:'goggles',n:'Swim goggles and silicone cap',by:'2026-12-10',why:'Needed for every swim. Pick goggles that seal without straps first. Clear lenses for indoor pools, tinted for outdoor pools.'},
+ {id:'goggles',n:'Swim goggles',by:'2026-12-10',why:'Needed for every swim. Clear lenses for indoor pools, tinted for outdoor pools.'},
+ {id:'cap',n:'Silicone swim cap',by:'2026-12-10',opt:true,why:'Optional unless your pool requires one. It keeps hair out of your face and holds your goggles in place. Races give you a cap.'},
  {id:'fins',n:'Short training fins',by:'2026-12-14',why:'Kick drills use them from week 1. Short blades keep your kick close to normal, unlike long diving fins. Until you have them, the plan swaps in no-fin versions.'},
  {id:'kickboard',n:'Kickboard',by:'2026-12-14',why:'For kick sets. Many pools lend them, so check yours before buying.',opt:true},
  {id:'buoy',n:'Pull buoy',by:'2027-01-25',why:'Pull sets start in February. Without one, pull sets become easy freestyle with a light kick.'},
@@ -401,8 +403,9 @@ function gearFit(s){const G=S.settings.gear||{};const notes=new Set();let steps=
  return notes.size?{...s,steps,d:(d?d+' ':'')+[...notes].join(' ')}:s}
 const gearDue=()=>{const G=S.settings.gear||{},t=today();return GEAR.filter(g=>!G[g.id]&&!g.opt&&g.by<=add(t,21))};
 const basePlan=date=>(SEED[date]||(date<ANCHOR?[]:gen(date))).map((s,i)=>gearFit({...s,key:date+'#'+i,steps:seedSteps(s)}));
+const extras=date=>Object.entries(S.log).filter(([k,v])=>k.startsWith(date+'#x')&&v&&v.extra).map(([k,v])=>({s:v.s,m:+v.min||0,t:v.t||SPORT[v.s]?.n||'Session',steps:[],d:v.note||'',key:k,extra:true}));
 function dayPlan(date){let out=basePlan(date).filter(s=>!S.moves[s.key]);for(const[k,to]of Object.entries(S.moves))if(to===date){const[o,i]=k.split('#');const s=basePlan(o)[+i];if(s)out.push({...s,moved:o})}
- return adapt(date,out)}
+ out.push(...extras(date));return adapt(date,out)}
 /* ---------- readiness + adaptation ---------- */
 function readiness(date){const c=S.ci[date];if(!c)return null;const prev=[];for(let i=1;i<=7;i++){const p=S.ci[add(date,-i)];if(p)prev.push(p)}
  const comp=[];const parts={};
@@ -417,7 +420,7 @@ function readiness(date){const c=S.ci[date];if(!c)return null;const prev=[];for(
  return{R:Math.round(R),parts}}
 const rLabel=R=>R>=80?'Primed':R>=60?'Ready':R>=40?'Hold back':'Recover';
 const rColor=R=>R>=80?'var(--lime)':R>=60?'#7ddc9a':R>=40?'var(--warn)':'var(--bad)';
-function loadOn(date){let t=0;for(const s of basePlan(date)){const l=S.log[s.key];const a=actMatch(date,s);const min=l?.st==='skip'?0:l?(+l.min||s.m):a?a.min:0;t+=min*((+l?.rpe||5)/5)}return t}
+function loadOn(date){let t=0;for(const s of basePlan(date)){const l=S.log[s.key];const a=actMatch(date,s);const min=l?.st==='skip'?0:l?(+l.min||s.m):a?a.min:0;t+=min*((+l?.rpe||5)/5)}for(const x of extras(date)){const l=S.log[x.key];t+=x.m*((+l?.rpe||5)/5)}return t}
 function acwr(t){let a=0,c=0,n=0;for(let i=1;i<=28;i++){const d=add(t,-i);const L=loadOn(d);if(i<=7)a+=L;c+=L;if(S.log[d+'#0']||S.ci[d]||S.act[d])n++}return n>=14&&c>0?(a/7)/(c/28):null}
 function compliance(from,to){let p=0,d=0,any=false;for(let x=from;x<=to;x=add(x,1)){for(const s of basePlan(x)){if(!['swim','bike','run'].includes(s.s)||!s.m)continue;p+=s.m;const l=S.log[s.key];const a=actMatch(x,s);if(l||a)any=true;d+=l?(l.st==='skip'?0:Math.min(+l.min||s.m,s.m)):a?Math.min(a.min,s.m):0}}return p&&any?d/p:null}
 function context(){const t=today();const cd=S.ci[t]?t:S.ci[add(t,-1)]?add(t,-1):null;const rd=cd?readiness(cd):null;let knee=null;for(let i=0;i<3&&knee==null;i++){const c=S.ci[add(t,-i)];if(c&&c.knee!=null&&c.knee!=='')knee=+c.knee}
@@ -429,7 +432,7 @@ function easyVersion(s,f){const m=r5(s.m*f);if(s.s==='swim')return{...s,m,q:fals
  const st=m>=25?[{n:'Warm-up',min:10,z:1},{n:'Steady, conversational',min:m-15,z:2},{n:'Cool-down',min:5,z:1}]:[{n:'Easy',min:m,z:1}];return{...s,m,q:false,steps:st,t:'Easy '+(SPORT[s.s]?.n||'').toLowerCase()}}
 function scaleS(s,f){if(f===1)return s;const steps=s.steps.map(x=>x.rep?{...x,rep:Math.max(1,Math.round(x.rep*f)),min:Math.max(1,Math.round(x.rep*f))*(x.on+x.off)}:x.dist?{...x,dist:r50(x.dist*f),min:x.min*f}:x.min?{...x,min:x.min*f}:x);return{...s,steps,m:r5(s.m*f)}}
 function adapt(date,list){const C=CTX||(CTX=context());const off=diff(C.t,date);if(off<0||off>13)return list;const thisWeekEnd=add(monday(C.t),6);
- return list.map(s=>{if(['rest','race','test'].includes(s.s)||!s.m)return s;let o=s,why=[];const endu=['swim','bike','run'].includes(s.s);
+ return list.map(s=>{if(s.extra||['rest','race','test'].includes(s.s)||!s.m)return s;let o=s,why=[];const endu=['swim','bike','run'].includes(s.s);
   if(off<=1&&C.ill){if(off===0){return{...s,orig:s,swapped:true,m:0,s:'rest',t:'Rest (feeling ill)',steps:[],d:'Above the neck and no fever: an easy 20 min walk is fine. Below the neck or fever: full rest.',why:['You logged feeling ill']}}o=easyVersion(o,.6);why.push('Easing back after illness')}
   if(s.s==='run'&&C.knee!=null&&off<=3){if(C.knee>=5){return{...s,orig:s,swapped:true,s:'bike',t:'Bike instead of run',steps:[{n:'Easy',min:s.m,z:2}],why:['Knee pain '+C.knee+'/10: run swapped for the bike. See your physio if it stays at 5 or more.']}}
    if(C.knee>=3&&off<=2){o=easyVersion({...o,m:Math.min(o.m,30)},1);why.push('Knee pain '+C.knee+'/10: capped at 30 min, flat, zone 2')}}
@@ -482,7 +485,7 @@ function vToday(){const C=CTX,t=C.t,P=phase(t),list=dayPlan(t);const c=S.ci[t];
  <p class="mut small" style="margin:0 0 14px">${C.R==null?'Log your Garmin HRV, sleep and resting HR, or import a sync file, and the plan adapts to it.':C.R>=60?'Train as planned.':C.R>=40?'Intensity is removed and long sessions are shorter today.':'Today becomes an easy, short day.'}</p>
  <div class="bars">${parts.map(([n,k])=>`<div class="bar"><span>${n}</span><i><u style="width:${Math.round(C.parts[k])}%;background:${rColor(C.parts[k])}"></u></i><span class="num mut">${fmtPart(k,S.ci[C.cd])}</span></div>`).join('')}</div>
  <div class="row" style="margin-top:16px"><button class="btn ${C.cd===t?'ghost':'lime'} sm" data-go="checkin">${C.cd===t?'Edit check-in':'Morning check-in'}</button><button class="btn ghost sm" data-sync>Sync Garmin</button></div>${S.settings.lastSync?`<p class="small mut" style="margin:8px 0 0">Garmin synced ${esc(new Date(S.settings.lastSync).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}))}</p>`:''}</div></div></section>
- <section class="card c5"><h2>Today's sessions</h2><div class="sess">${list.map(s=>sessCard(s,t)).join('')||'<p class="mut">Nothing planned.</p>'}</div></section>
+ <section class="card c5"><h2>Today's sessions</h2><div class="sess">${list.map(s=>sessCard(s,t)).join('')||'<p class="mut">Nothing planned.</p>'}</div><button class="btn ghost sm" data-quick="${t}" style="margin-top:12px">+ Log a session that wasn't planned</button></section>
  ${alerts.length?`<section class="c12" style="display:grid;gap:10px">${alerts.map(([k,a])=>`<div class="alert ${k}">${a}</div>`).join('')}</section>`:''}
  <section class="card c12"><div class="row"><h2 class="sp">Next 6 days</h2><button class="btn ghost sm" data-go="calendar">Full calendar</button></div><p class="small mut" style="margin:-6px 0 12px">A ringed dot means the session was adapted to your data.</p><div class="strip">${next.map(([d,l])=>`<button class="dy" data-day="${d}"><b>${fmtD(d)}</b>${l.filter(s=>s.m||s.s==='rest').map(s=>`<span class="mini"><i class="dot ${s.why?.length&&s.orig?'adp':''}" style="background:${sc(s)}"></i><span class="sp">${esc(s.t)}</span>${s.m?'<span class="mut num">'+hm(s.m)+'</span>':''}</span>`).join('')}</button>`).join('')}</div></section>
 </div>`}
@@ -495,7 +498,7 @@ function vCalendar(){const m=S.calM,first=pd(m+'-01');const start=monday(m+'-01'
   h+=`<button class="cell ${inM?'':'out'} ${d===t?'tdy':''}" data-day="${d}"><span class="dn"><span>${pd(d).getDate()}</span>${S.ci[d]?`<i class="dot" title="Check-in" style="background:${rColor(readiness(d)?.R??50)}"></i>`:''}</span>${l.filter(s=>s.m||s.s==='race').map(s=>{const ok=S.log[s.key]?.st==='done'||(!S.log[s.key]&&actMatch(d,s));return `<span class="chip ${s.s==='race'?'race-chip':''} ${ok?'ok':''}" style="background:${s.s==='race'?'':sc(s)}">${esc(s.s==='race'?'RACE':s.t.replace(/ \+ .*/,''))} ${s.m&&s.s!=='race'?hm(s.m):''}</span>`}).join('')}</button>`}
   h+=`<div class="wk"><b class="num">${hm(wm)}</b>swim bike run</div>`}
  h+=`</div><div class="legend">${['swim','bike','run','strength','mobility'].map(k=>`<span><i class="dot" style="background:${SPORT[k].c}"></i>${SPORT[k].n}${tot[k]?' <b class="num">'+hm(tot[k])+'</b>':''}</span>`).join('')}</div>`;return h}
-function weekVol(w){const o={swim:[0,0],bike:[0,0],run:[0,0]};for(let i=0;i<7;i++){const d=add(w,i);for(const s of(d>=today()?dayPlan(d):basePlan(d))){if(!o[s.s])continue;o[s.s][0]+=s.m;const l=S.log[s.key],a=actMatch(d,s);o[s.s][1]+=l?(l.st==='skip'?0:+l.min||s.m):a?a.min:0}}return o}
+function weekVol(w){const o={swim:[0,0],bike:[0,0],run:[0,0]};for(let i=0;i<7;i++){const d=add(w,i);for(const x of extras(d))if(o[x.s])o[x.s][1]+=x.m;for(const s of(d>=today()?dayPlan(d):basePlan(d)).filter(s=>!s.extra)){if(!o[s.s])continue;o[s.s][0]+=s.m;const l=S.log[s.key],a=actMatch(d,s);o[s.s][1]+=l?(l.st==='skip'?0:+l.min||s.m):a?a.min:0}}return o}
 function vTrends(){const t=today();const c14=CTX.comp;
  return `<h1>Trends</h1><p class="sub">Planned against done, readiness, and the road to Langkawi.</p><div class="grid">
  <section class="card c8"><h2>Weekly volume, hours</h2><div class="fig" id="volFig" style="min-height:280px"></div><div class="legend">${['swim','bike','run'].map(k=>`<span><i class="dot" style="background:${SPORT[k].c}"></i>${SPORT[k].n}</span>`).join('')}<span>Pale bar: planned. Solid bar: done.</span></div></section>
@@ -545,7 +548,7 @@ function vSetup(){const st=S.settings;const f=(k,l,hint,step='1')=>`<div class="
  <h2 style="margin-top:18px">Install on your phone</h2><p class="small" style="margin:0 0 14px">iPhone: open this site in Safari, tap Share, then Add to Home Screen. Android: Chrome menu, then Install app. Desktop Chrome or Edge: the install icon in the address bar.</p>
  <div class="row"><button class="btn" data-sync>Sync Garmin now</button><button class="btn ghost" data-import>Import CSV</button><button class="btn ghost" id="expAll">Copy backup</button><button class="btn ghost" id="lockNow">Lock this device</button></div><textarea id="copyBox" class="hide" readonly style="margin-top:12px;min-height:140px"></textarea></section></div>`}
 /* ---------- sheet ---------- */
-function openDay(d){const l=dayPlan(d);showSheet(`<div class="sh-head" style="background:var(--ink);color:var(--bg)"><button class="x" data-close aria-label="Close" style="background:var(--sf2);color:var(--ink)">×</button><div class="small" style="opacity:.7">${esc(phase(d).label)}</div><h2>${fmtD(d)}</h2></div><div class="sh-body"><div class="sess">${l.map(s=>sessCard(s,d)).join('')||'<p class="mut">Nothing planned.</p>'}</div>${S.ci[d]?`<div class="card small">Check-in: readiness <b>${readiness(d)?.R??'–'}</b>${S.ci[d].note?' · '+esc(S.ci[d].note):''}</div>`:''}</div>`)}
+function openDay(d){const l=dayPlan(d);showSheet(`<div class="sh-head" style="background:var(--ink);color:var(--bg)"><button class="x" data-close aria-label="Close" style="background:var(--sf2);color:var(--ink)">×</button><div class="small" style="opacity:.7">${esc(phase(d).label)}</div><h2>${fmtD(d)}</h2></div><div class="sh-body"><div class="sess">${l.map(s=>sessCard(s,d)).join('')||'<p class="mut">Nothing planned.</p>'}</div><button class="btn ghost sm" data-quick="${d}">+ Log a session that wasn't planned</button>${S.ci[d]?`<div class="card small">Check-in: readiness <b>${readiness(d)?.R??'–'}</b>${S.ci[d].note?' · '+esc(S.ci[d].note):''}</div>`:''}</div>`)}
 function openSess(key,d){const s=dayPlan(d).find(x=>x.key===key);if(!s)return;const l=S.log[key]||{},a=actMatch(d,s);const isE=['swim','bike','run'].includes(s.s);
  const prof=s.steps.some(x=>x.min||x.dist)?`<div class="prof">${s.steps.flatMap(x=>x.rep?Array.from({length:x.rep},()=>[[x.on,x.z],[x.off,x.oz||1]]).flat():[[x.min||x.dist/50,x.z]]).filter(([m])=>m>0).map(([m,z])=>{const n=typeof z==='number'?z:(SWZ[z]?.[0]||2);return `<i style="flex:${m};height:${18+n*16}%;background:${ZC[Math.round(n)]}"></i>`}).join('')}</div>`:'';
  const steps=s.steps.map(x=>{const n=x.z==null?0:zNum(x);const zt=s.s==='swim'?swimText(x.z):zoneText(s.s,typeof x.z==='number'?Math.round(x.z):null);const tips=howFor(x.n+' '+(x.x||'')+(/^(main|steady|easy|endurance)/i.test(x.n)?' '+s.t:''));const row=`<span class="z" style="background:${ZC[Math.round(n)]||'#ddd'}">${esc(zLabel(s,x)||'·')}</span><span><b>${esc(x.n)}</b>${x.rep?`<br><span class="small mut">${x.rep} × (${x.on<1?Math.round(x.on*60)+' s':x.on+' min'} on, ${x.off<1?Math.round(x.off*60)+' s':x.off+' min'} easy)</span>`:''}${x.x?`<br><span class="small mut">${esc(x.x)}</span>`:''}${zt?`<br><span class="small mut num">${esc(zt)}</span>`:''}</span><span class="num mut small">${x.dist?x.dist+' m':x.min?hm(x.min):''}</span>`;return tips.length?`<details class="stw"><summary class="st">${row.replace('</b>','</b> <span class="how">How to</span>')}</summary><div class="exp">${tips.map(([n,d])=>`<b>${esc(n)}</b><p>${esc(d)}</p>`).join('')}</div></details>`:`<div class="st">${row}</div>`}).join('');
@@ -558,9 +561,18 @@ function openSess(key,d){const s=dayPlan(d).find(x=>x.key===key);if(!s)return;co
  <div class="form"><div class="f"><label for="lg_min">Minutes</label><input type="number" id="lg_min" value="${esc(l.min??(a?a.min:s.m))}"></div><div class="f"><label for="lg_rpe">Effort, RPE <span id="rpeV">${esc(l.rpe??5)}</span>/10</label><input type="range" min="1" max="10" id="lg_rpe" value="${esc(l.rpe??5)}"></div></div>
  ${s.s==='run'?`<div class="f"><label for="lg_knee">Knee pain during, 0 to 10</label><input type="number" min="0" max="10" id="lg_knee" value="${esc(l.knee??'')}"></div>`:''}<div class="f"><label for="lg_note">Notes</label><textarea id="lg_note" placeholder="How it felt, splits, swim times">${esc(l.note||'')}</textarea></div>
  <div class="row"><button class="btn lime" type="submit">Save</button>${S.log[key]?'<button class="btn ghost" type="button" id="lgDel">Clear</button>':''}</div></form>`:''}
- <div class="card" style="display:grid;gap:10px"><h3>Move this session</h3><div class="row"><input type="date" id="mvDate" value="${d}" style="flex:1"><button class="btn ghost sm" id="mvGo">Move</button>${S.moves[s.key]||s.moved?'<button class="btn ghost sm" id="mvBack">Put back</button>':''}</div><small class="mut">Keep one rest day a week, don't put the long bike and long run back to back, and keep strength 48 hours apart.</small></div>
+ ${s.extra?'':`<div class="card" style="display:grid;gap:10px"><h3>Move this session</h3><div class="row"><input type="date" id="mvDate" value="${d}" style="flex:1"><button class="btn ghost sm" id="mvGo">Move</button>${S.moves[s.key]||s.moved?'<button class="btn ghost sm" id="mvBack">Put back</button>':''}</div><small class="mut">Keep one rest day a week, don't put the long bike and long run back to back, and keep strength 48 hours apart.</small></div>`}
  <button class="btn ghost" id="cpS">Copy workout</button></div>`);
  S.open={key,d,s}}
+function openQuick(d){S.open=null;showSheet(`<div class="sh-head" style="background:var(--ink);color:var(--bg)"><button class="x" data-close aria-label="Close" style="background:var(--sf2);color:var(--ink)">×</button><div class="small" style="opacity:.7">Quick log</div><h2>Log a session</h2></div>
+ <form id="quickForm" class="sh-body"><div class="f"><label for="q_date">Date</label><input type="date" id="q_date" value="${d}"></div>
+ <div class="f"><label>Type</label><div class="seg3" data-seg="qs">${[['strength','Strength'],['mobility','Prehab'],['swim','Swim'],['bike','Bike'],['run','Run'],['other','Other']].map(([k,n],i)=>`<button type="button" class="${i===0?'on':''}" data-v="${k}">${n}</button>`).join('')}</div></div>
+ <div class="f"><label for="q_t">What did you do?</label><input type="text" id="q_t" placeholder="e.g. Knee rehab + lower body strength"></div>
+ <div class="form"><div class="f"><label for="q_min">Minutes</label><input type="number" id="q_min" inputmode="numeric" placeholder="45"></div><div class="f"><label for="q_rpe">Effort, RPE <span id="qrpeV">5</span>/10</label><input type="range" min="1" max="10" value="5" id="q_rpe"></div></div>
+ <div class="f"><label for="q_knee">Knee pain, 0 to 10 (optional)</label><input type="number" min="0" max="10" id="q_knee"></div>
+ <div class="f"><label for="q_note">Notes</label><textarea id="q_note" placeholder="Exercises, weights, how the knee felt"></textarea></div>
+ <p class="small mut" style="margin:0">It counts toward your training load and the plan adapts to it. If it replaced a planned session, open that one and mark it Skipped.</p>
+ <button class="btn lime" type="submit">Save</button></form>`);setTimeout(()=>$('#q_t')?.focus(),50)}
 function showSheet(h){const sh=$('#sheet');sh.innerHTML=h;sh.classList.add('on');$('#scrim').classList.add('on');sh.scrollTop=0}
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');S.open=null}
 function workoutText(s,d){return `${fmtD(d)}: ${s.t} (${hm(s.m)})\n`+s.steps.map(x=>`- ${x.n}${x.dist?' ('+x.dist+' m)':x.min&&!x.rep?' ('+hm(x.min)+')':''}${zLabel(s,x)?' · '+zLabel(s,x):''}${x.x?' · '+x.x:''}`).join('\n')+(s.d?'\n'+s.d:'')}
@@ -574,7 +586,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 async function copy(text){try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){const b=$('#copyBox');if(b){b.classList.remove('hide');b.value=text;b.select()}else toast('Copy blocked: select the text instead')}}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const el=e.target.closest('button,[data-close]');if(!el)return;const D=el.dataset;
- if(D.go)return go(D.go);if('close' in D)return closeSheet();if('import' in D)return $('#file').click();if('sync' in D)return syncGarmin(true);
+ if(D.go)return go(D.go);if('close' in D)return closeSheet();if('import' in D)return $('#file').click();if('sync' in D)return syncGarmin(true);if(D.quick)return openQuick(D.quick);
  if(D.cal){const d=pd(S.calM+'-01');S.calM=D.cal==='0'?ym(today()):ds(new Date(d.getFullYear(),d.getMonth()+(+D.cal),1)).slice(0,7);render();loadMonths(S.calM,0,0).then(render);return}
  if(D.sess)return openSess(D.sess,D.date);if(D.day)return openDay(D.day);
  if(el.parentElement?.dataset.seg){[...el.parentElement.children].forEach(b=>b.classList.toggle('on',b===el&&!b.classList.contains('on')));return}
@@ -590,7 +602,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('button,[data-cl
 $('#scrim').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(S.view==='calendar'&&!S.open&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target===document.body){const d=pd(S.calM+'-01');S.calM=ds(new Date(d.getFullYear(),d.getMonth()+(e.key==='ArrowLeft'?-1:1),1)).slice(0,7);render()}});
 document.addEventListener('change',e=>{const g=e.target.dataset?.gear;if(!g)return;S.settings.gear={...(S.settings.gear||{}),[g]:e.target.checked};saveSettings();CTX=null;render();toast(e.target.checked?'Plan updated for your new gear':'Updated')});
-document.addEventListener('input',e=>{if(e.target.id==='lg_rpe')$('#rpeV').textContent=e.target.value;if(e.target.id==='ci_date'){S.ciDate=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='lg_rpe')$('#rpeV').textContent=e.target.value;if(e.target.id==='q_rpe')$('#qrpeV').textContent=e.target.value;if(e.target.id==='ci_date'){S.ciDate=e.target.value;render()}});
 const segV=k=>{const b=document.querySelector(`[data-seg="${k}"] button.on`);return b?b.dataset.v:null};
 const numV=id=>{const v=$('#'+id)?.value;return v===''||v==null?null:+v};
 const parsePace=(t,f)=>{const m=String(t).trim().match(/^(\d+):(\d{1,2})$/);return m?+m[1]*60+ +m[2]:f};
@@ -598,7 +610,10 @@ document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
  if(id==='lockForm'){const v=$('#lockIn').value.trim();if(!v)return;PASS=v;try{localStorage.setItem('lb-pass',v)}catch(e){}$('#lockMsg').textContent='Checking…';S.loaded.clear();boot();return}
  if(id==='ciForm'){const d=$('#ci_date').value||today();const v={hrv:numV('ci_hrv'),hrv7:numV('ci_hrv7'),rhr:numV('ci_rhr'),sleep:numV('ci_sleep'),bb:numV('ci_bb'),tr:numV('ci_tr'),sore:segV('sore')&&+segV('sore'),energy:segV('energy')&&+segV('energy'),knee:segV('knee')!=null?+segV('knee'):null,ill:$('#ci_ill').checked,note:$('#ci_note').value.trim(),src:'manual',at:new Date().toISOString()};
   setCI(d,v);CTX=null;S.ciDate=null;toast('Saved. Plan updated.');go('today')}
- if(id==='logForm'&&S.open){const st=segV('st')||'done';setLog(S.open.key,{st,min:numV('lg_min'),rpe:numV('lg_rpe'),knee:numV('lg_knee'),note:$('#lg_note').value.trim(),at:new Date().toISOString()});
+ if(id==='quickForm'){const d=$('#q_date').value||today();const sp=segV('qs')||'other';const min=numV('q_min');if(!min){toast('Add the minutes');return}const knee=numV('q_knee');
+  setLog(d+'#x'+Date.now().toString(36),{extra:true,st:'done',s:sp,t:$('#q_t').value.trim()||SPORT[sp]?.n||'Session',min,rpe:numV('q_rpe'),knee,note:$('#q_note').value.trim(),at:new Date().toISOString()});
+  if(knee!=null){const c={...(S.ci[d]||{})};if(c.knee==null||knee>c.knee){c.knee=knee;setCI(d,c)}}CTX=null;closeSheet();render();toast('Logged');return}
+ if(id==='logForm'&&S.open){const st=segV('st')||'done';setLog(S.open.key,{...(S.log[S.open.key]||{}),st,min:numV('lg_min'),rpe:numV('lg_rpe'),knee:numV('lg_knee'),note:$('#lg_note').value.trim(),at:new Date().toISOString()});
   if(numV('lg_knee')!=null){const t=today();const c={...(S.ci[t]||{})};if(c.knee==null||numV('lg_knee')>c.knee){c.knee=numV('lg_knee');setCI(t,c)}}CTX=null;toast('Logged');render();openSess(S.open.key,S.open.d)}
  if(id==='stForm'){const s=S.settings;for(const k of['lthr','bikeLthr','rhr0','ftp']){const v=numV('st_'+k);if(v!=null)s[k]=v}s.thr=parsePace($('#st_thr').value,s.thr);s.css=parsePace($('#st_css').value,s.css);
   s.races=s.races.map((r,i)=>({...r,n:$('#rn_'+i).value.trim()||r.n,d:$('#rd_'+i).value||r.d}));saveSettings();CTX=null;toast('Saved');render()}});
