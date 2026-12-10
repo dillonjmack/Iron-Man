@@ -219,7 +219,7 @@ const fmtD=s=>{const d=pd(s);return DOW[dow(s)]+' '+d.getDate()+' '+MON[d.getMon
 const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+'h'+(r?pad(r):''):r+'m'};
 const pace=s=>Math.floor(s/60)+':'+pad(Math.round(s%60));
 const ANCHOR='2026-12-07';
-const SPORT={swim:{n:'Swim',c:'var(--swim)'},bike:{n:'Bike',c:'var(--bike)'},run:{n:'Run',c:'var(--run)'},strength:{n:'Strength',c:'var(--strength)'},mobility:{n:'Prehab',c:'var(--mobility)'},rest:{n:'Rest',c:'var(--mobility)'},other:{n:'Other',c:'var(--mobility)'},test:{n:'Test',c:'var(--race)'},race:{n:'Race',c:'var(--race)'}};
+const SPORT={swim:{n:'Swim',c:'var(--swim)'},bike:{n:'Bike',c:'var(--bike)'},run:{n:'Run',c:'var(--run)'},strength:{n:'Strength',c:'var(--strength)'},mobility:{n:'Prehab',c:'var(--mobility)'},rest:{n:'Rest',c:'var(--mobility)'},other:{n:'Other',c:'var(--mobility)'},rugby:{n:'Rugby',c:'#0f9d58'},test:{n:'Test',c:'var(--race)'},race:{n:'Race',c:'var(--race)'}};
 const ZC=['#cfd6de','#9fe0c4','#c8f53b','#ffd166','#ff9f5a','#ff5d73'];
 /* ---------- state ---------- */
 const DEF={gear:{goggles:true},lthr:178,bikeLthr:172,maxhr:198,rhr0:58,thr:345,css:180,ftp:0,
@@ -405,6 +405,8 @@ const gearDue=()=>{const G=S.settings.gear||{},t=today();return GEAR.filter(g=>!
 /* ---------- one-off overrides (appointments, physio instructions) ---------- */
 const UPPER={s:'strength',m:30,t:'Upper body + core (no legs)',d:'Physio asked for no leg work before the Biodex test. Seated or lying exercises only.',steps:[{n:'Pull-ups or lat pulldown',x:'3 × 8'},{n:'Seated row',x:'3 × 10'},{n:'Push-ups',x:'3 × 12'},{n:'Side plank',x:'3 × 30 s each side'},{n:'Dead bug, arms only, feet on the floor',x:'3 × 10'}]};
 const OVR={
+ '2026-12-11':[{s:'swim',m:25,t:'Short easy swim (AM)',d:'Easy and relaxed so your legs are fresh for rugby tonight. Gentle kick only.',steps:[{n:'200 easy',z:'easy'},{n:'6x25 catch-up drill (20 s rest)',z:'easy'},{n:'4x50 easy free, breathe every 3 (20 s rest)',z:'easy'},{n:'100 easy',z:'easy'}]},
+  {s:'rugby',m:90,t:'Rugby training (PM)',steps:[],d:'Your physio cleared running, not rugby. Until they clear contact, stick to non-contact drills and fitness, avoid tackling, rucking and sharp cutting on the injured knee, and stop if the inside of the knee hurts. Log your real minutes and effort afterwards.'}],
  '2026-12-21':[{s:'rest',m:0,t:'Rest day (legs off)',steps:[],d:'Legs fully rested for the Biodex test on Wed. No knee prehab today either.'},{...UPPER,m:20,t:'Optional upper body mobility',steps:[{n:'Thoracic rotations',x:'2 × 10 each side'},{n:'Band pull-aparts',x:'3 × 15'},{n:'Doorway chest stretch',x:'2 × 30 s'}]}],
  '2026-12-22':[{s:'swim',m:40,t:'Arms-only swim',d:'No kicking: squeeze a kickboard between your thighs (or a pull buoy if you have one) so your legs float and rest. Legs off before tomorrow\'s Biodex test.',steps:[{n:'200 easy, minimal kick',z:'easy'},{n:'8x25 catch-up drill, board between thighs',z:'easy'},{n:'6x50 pull, board between thighs (20 s rest)',z:'steady'},{n:'4x25 fingertip drag pull, board between thighs',z:'easy'},{n:'100 easy, minimal kick',z:'easy'}]},UPPER],
  '2026-12-23':[{s:'test',m:0,t:'Physio: Biodex knee test',steps:[],d:'Isokinetic strength test of the knee. Arrive with fresh legs, wear shorts and trainers. Ask the physio what they found and when you can progress running and leg strength, then update the app.'},
