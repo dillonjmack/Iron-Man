@@ -221,7 +221,7 @@ const ANCHOR='2026-12-07';
 const SPORT={swim:{n:'Swim',c:'var(--swim)'},bike:{n:'Bike',c:'var(--bike)'},run:{n:'Run',c:'var(--run)'},strength:{n:'Strength',c:'var(--strength)'},mobility:{n:'Prehab',c:'var(--mobility)'},rest:{n:'Rest',c:'var(--mobility)'},test:{n:'Test',c:'var(--race)'},race:{n:'Race',c:'var(--race)'}};
 const ZC=['#cfd6de','#9fe0c4','#c8f53b','#ffd166','#ff9f5a','#ff5d73'];
 /* ---------- state ---------- */
-const DEF={lthr:178,bikeLthr:172,maxhr:198,rhr0:58,thr:345,css:180,ftp:0,
+const DEF={gear:{goggles:true},lthr:178,bikeLthr:172,maxhr:198,rhr0:58,thr:345,css:180,ftp:0,
  races:[{id:'t100',n:'T100 Singapore Sprint',d:'2027-04-10',type:'sprint'},{id:'h1',n:'70.3 or 100 km race (date TBC)',d:'2027-11-14',type:'70.3'},{id:'h2',n:'Second 70.3 (date TBC)',d:'2028-06-18',type:'70.3'},{id:'im',n:'IRONMAN Malaysia, Langkawi',d:'2028-11-11',type:'full'}]};
 const S={settings:structuredClone(DEF),moves:{},ci:{},log:{},act:{},loaded:new Set(),mode:'device',view:'today',calM:ym(today())};
 const LS='langkawi-build-v1';
@@ -236,7 +236,7 @@ async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'conte
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Server error '+r.status));return j}
 function flush(){if(!COL)return;const work=Object.entries(dirty);for(const k in dirty)delete dirty[k];
  for(const[doc,patch]of work){chain=chain.then(async()=>{const j=await api('/api/data',{method:'POST',body:JSON.stringify({doc,patch})});absorb(doc,j.data)}).catch(e=>{if(e.message!=='locked')toast('Could not sync, saved on this device')})}}
-function absorb(doc,d){if(!d)return;if(doc==='profile'){if(d.settings)S.settings={...structuredClone(DEF),...d.settings};S.moves={...(d.moves||{})};}
+function absorb(doc,d){if(!d)return;if(doc==='profile'){if(d.settings)S.settings={...structuredClone(DEF),...d.settings,gear:{...DEF.gear,...(d.settings.gear||{})}};S.moves={...(d.moves||{})};}
  else{const m=doc.slice(2);for(const sec of['ci','log','act']){for(const k of Object.keys(S[sec]))if(k.startsWith(m)&&!(d[sec]&&k in d[sec])&&!pendingKey(doc,sec,k))delete S[sec][k];Object.assign(S[sec],d[sec]||{})}}cache()}
 const pendingKey=(doc,sec,k)=>dirty[doc]?.[sec]&&k in dirty[doc][sec];
 const mdoc=dateStr=>'m-'+ym(dateStr);
