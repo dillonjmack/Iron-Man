@@ -134,6 +134,12 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
 .sh-body{padding:20px 22px 60px;display:grid;gap:18px}
 .x{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:22px}
 .steps{display:grid;gap:8px}
+.stw{border-radius:14px}.stw summary{list-style:none;cursor:pointer}.stw summary::-webkit-details-marker{display:none}.stw[open] summary{border-radius:14px 14px 0 0}
+.how{display:inline-block;font-size:12px;font-weight:700;color:var(--swim);margin-left:6px;white-space:nowrap}.stw[open] .how{opacity:.5}
+.exp{background:var(--sf);border-top:1px solid var(--ln);border-radius:0 0 14px 14px;padding:4px 14px 12px 76px;font-size:15px}.exp p{margin:2px 0 8px}
+.about{background:var(--sf);border-radius:14px;padding:12px 14px;font-size:15px}.about p{margin:4px 0 0}
+.gear{display:grid;gap:8px}.gi{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--ln)}.gi input{width:22px;height:22px;margin:2px 0 0}.gi.own{opacity:.55}
+@media(max-width:700px){.exp{padding-left:14px}}
 .st{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--sf)}
 .st .z{height:36px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#111}
 .prof{display:flex;align-items:flex-end;gap:2px;height:64px}
@@ -322,10 +328,79 @@ function gen(date){const P=phase(date),d=dow(date);
   ()=>[runSess(Math.min(R(.14),P.race.type==='full'?150:P.race.type==='70.3'?110:80),'long',P),pre(10)]];
  return T[d]().filter(Boolean)}
 function seedSteps(s){if(s.steps)return s.steps;if(s.s==='strength')return STR[s.t.endsWith('B')?'B':'A'].steps;if(s.s==='mobility')return STR.P.steps;
- if(s.s==='swim'){const body=s.d.includes(':')?s.d.slice(s.d.indexOf(':')+1):s.d;return body.split(/,\s(?![^()]*\))/).map(x=>x.trim()).filter(Boolean).map(x=>({n:x,z:/easy/.test(x)?'easy':/quicker|fast/.test(x)?'css':'steady'}))}
+ if(s.s==='swim'){const body=s.d.includes(':')?s.d.slice(s.d.indexOf(':')+1):s.d;return body.split(/,\s(?![^()]*\))/).map(x=>x.trim()).filter(Boolean).map(x=>({n:x,z:/easy|drill|kick|drag|catch/i.test(x)?'easy':/quicker|fast/.test(x)?'css':'steady'}))}
  if(s.s==='bike'||s.s==='run'){const z=+(s.d.match(/zone (\d)/)?.[1]||2);if(s.m>=25)return[{n:'Warm-up',min:Math.min(10,s.m/4),z:1},{n:'Main',min:s.m-Math.min(10,s.m/4)-5,z},{n:'Cool-down',min:5,z:1}];return[{n:'Easy',min:s.m,z}]}
  return[]}
-const basePlan=date=>(SEED[date]||(date<ANCHOR?[]:gen(date))).map((s,i)=>({...s,key:date+'#'+i,steps:seedSteps(s)}));
+/* ---------- drill and exercise library ---------- */
+const HOW=[
+[/side kick/i,'Side kick','Lie on your side with your bottom arm stretched forward and your top arm resting on your hip. Your face points up enough to breathe. Kick gently from the hips and keep your head in line with your spine. Swap sides each length. It teaches balance and the body rotation that freestyle needs.'],
+[/catch[- ]?up/i,'Catch-up drill','Normal freestyle, but one hand waits out in front until the other hand arrives and touches it. Only then does the waiting hand start its pull. It slows the stroke down so you feel a long body and a full reach before each pull.'],
+[/fingertip|drag/i,'Fingertip drag','As each arm comes forward over the water, drag your fingertips along the surface, elbow high, hand passing close to your side. It builds a relaxed, high-elbow recovery and stops the arm swinging wide.'],
+[/kick/i,'Kick set','Hold a kickboard, or keep both arms straight out in front. Kick from the hips with long, loose legs, toes pointed and ankles floppy. Small fast kicks, not big bends at the knee. Keep your face in the water and lift to breathe when you need to. Fins, if you have them, add speed so you can focus on body position.'],
+[/pull buoy|\bpull\b|slow catch/i,'Pull set','Squeeze a pull buoy between your thighs so your legs float, and swim with arms only. Focus on the catch: fingertips down, elbow high, pressing water back, not down. With no buoy yet, swim easy freestyle with a light 2-beat kick and the same focus.'],
+[/breathe every 3|bilateral/i,'Breathing every 3 strokes','Breathe on alternate sides, every third arm stroke. It keeps your stroke even and helps you swim straight. If you get breathless, use a 2-2-3 pattern: breathe right, right, then every 3, and repeat.'],
+[/benchmark|non-stop|time trial/i,'Benchmark swim','Swim the distance without stopping at a pace you can hold to the end, then note the time on your watch. Push off the wall without standing. If you must stop, rest 10 s at the wall and carry on, and note that you stopped.'],
+[/css/i,'CSS pace','CSS (critical swim speed) is your threshold pace per 100 m: about the fastest pace you could hold for 1,500 m. Find it from a 400 m and a 200 m time trial: CSS per 100 m = (400 time - 200 time) / 2. CSS +5 s means 5 seconds slower per 100 m than that.'],
+[/drill/i,'Drills','Rotate the three drills: side kick, catch-up and fingertip drag. Go slowly and get the movement right. Drills are about feel, not speed.'],
+[/continuous|race rhythm/i,'Continuous swim','Swim the whole distance without stopping. Turn at the wall without standing, settle into a rhythm you could hold all day, and lift your eyes forward every 6 to 8 strokes as if sighting a buoy.'],
+[/quicker|fast/i,'Faster reps','Noticeably faster than steady but still smooth: long strokes, not thrashing. Rest fully so every rep is the same speed.'],
+[/easy free|\beasy\b.*free|^\d+ easy/i,'Easy swimming','Relaxed freestyle at a pace you could keep going at forever. Use it to loosen up and practise long, smooth strokes and calm breathing.'],
+[/steady/i,'Steady','Comfortably hard: you are working, but you could hold the same pace for every rep in the set. If the last rep is much slower than the first, start slower next time.'],
+[/stride/i,'Strides','After the easy run, accelerate smoothly over 20 seconds to about 5 km race pace, stay tall and relaxed, then ease off and jog or walk 40 seconds. They build leg speed and good form without tiring you.'],
+[/run\/walk|4 min run/i,'Run/walk','Run 4 minutes, walk 1 minute, repeat. It protects the knee while your tendons and ligaments adapt to running again.'],
+[/lthr/i,'LTHR test','After a 10 min warm-up, run 30 min at the hardest pace you can hold steadily, evenly paced. Press lap at the 10 min mark of the hard part. Your average heart rate for the last 20 min is your LTHR. Enter it in Setup and your zones update.'],
+[/off the bike|brick/i,'Brick run','Run straight after the bike, with as little gap as you can. Your legs will feel heavy and wooden for the first few minutes. That is normal, and practising it is the point. Use short, quick steps until it passes.'],
+[/100\+? rpm|cadence/i,'High-cadence spins','Drop to a light gear and spin at 100 rpm or more for the time given, keeping your hips still on the saddle with no bouncing. It trains smooth, efficient pedalling. Heart rate may rise a little, which is fine.'],
+[/tempo/i,'Tempo','Zone 3: steady, comfortably hard. You can speak in short sentences. Hold it evenly for the whole rep.'],
+[/threshold/i,'Threshold','Zone 4: about the effort you could hold for an hour flat out. Hard but controlled. Each rep should be the same effort.'],
+[/vo2|speed run/i,'VO2 intervals','Zone 5: hard, near your 5 km race effort. Breathing heavily. Recover fully in the easy part so the next rep is just as strong.'],
+[/opener/i,'Openers','Short efforts at race pace a day or two before a race. They wake your legs up without tiring them. Keep them crisp and short.'],
+[/race effort|ironman-pace|race pace/i,'Race effort','The effort you plan to hold on race day. Practise your race nutrition and position at this effort.'],
+[/long bike/i,'Long ride','Mostly zone 2, conversational. Eat and drink from early on: 60 to 90 g carbs and 500 to 750 ml fluid per hour on long rides. This is where your race endurance comes from.'],
+[/long run/i,'Long run','Easy zone 2 the whole way. You should be able to talk. Flat routes protect the knee. Stop if knee pain goes above 3 out of 10.'],
+[/goblet squat/i,'Goblet squat to box','Hold a dumbbell at your chest, feet shoulder-width apart. Sit back down to a box or bench, touch it lightly and stand up. Knees track over your toes and never cave in. Go slowly on the way down.'],
+[/romanian deadlift|\brdl\b/i,'Romanian deadlift','Hold the weights in front of your thighs. With soft knees, hinge at the hips and push your bum back until you feel a hamstring stretch, keeping your back flat. Stand up by squeezing your glutes.'],
+[/step-up/i,'Step-up','Step onto a low box with your whole foot. Drive through that heel to stand tall, then lower slowly with control. Keep the knee in line with your second toe.'],
+[/side plank/i,'Side plank','On your forearm with your elbow under your shoulder, lift your hips into a straight line from head to feet. Build up from your knees if needed.'],
+[/pull-?ups|pulldown/i,'Pull-ups or lat pulldown','Pull your elbows down to your ribs and your chest up to the bar. Lower slowly. Builds the back and lats for swimming.'],
+[/calf raise/i,'Calf raise','Rise onto the balls of your feet, pause, and lower slowly over 3 seconds. Do them on a step for more range. Protects the Achilles and calves for running.'],
+[/split squat/i,'Split squat','Stand in a long stride and lower your back knee towards the floor, keeping your front knee over your mid-foot. Push up through the front heel. Use a wall for balance if needed.'],
+[/glute bridge/i,'Single-leg glute bridge','Lie on your back with one knee bent and the other leg straight. Drive your hips up through the bent leg\'s heel and pause at the top. Keep your hips level.'],
+[/seated row/i,'Seated row','Sit tall and pull the handle to your lower ribs, squeezing your shoulder blades together, then return slowly. Good for swim posture.'],
+[/dead bug/i,'Dead bug','Lie on your back with arms up and knees at 90 degrees. Press your lower back into the floor and slowly lower the opposite arm and leg, then swap. Core control for running and riding.'],
+[/spanish squat/i,'Spanish squat hold','Loop a heavy band behind both knees, anchored to a post in front of you. Sit back until your shins are vertical and your thighs are about halfway down, then hold. It loads the quads and patellar tendon while sparing the knee joint.'],
+[/push-?ups/i,'Push-ups','Hands under your shoulders and your body straight. Lower your chest to a fist\'s height from the floor and push back up. Do them from your knees if needed.'],
+[/terminal knee/i,'Terminal knee extension','Loop a band behind your knee, anchored in front of you. Start with the knee slightly bent, then straighten it fully against the band, squeezing your quad for 2 seconds. It rebuilds the last part of knee straightening.'],
+[/side-lying leg raise/i,'Side-lying leg raise','Lie on your side and lift your straight top leg about 30 cm, toes pointing forward, without rolling back. Strengthens the hip muscles that keep your knees stable.'],
+[/clamshell/i,'Clamshell','Lie on your side with your knees bent and feet together. Lift your top knee like a clam opening, without rolling your hips back. Add a band to make it harder.'],
+[/single-leg balance/i,'Single-leg balance','Stand on one leg with a soft knee for 30 s. Too easy? Close your eyes or stand on a cushion. It retrains knee stability after the MCL sprain.'],
+[/warm-?up/i,'Warm-up','Start very easy and build gradually so your heart rate rises slowly. It gets you ready for the main set.'],
+[/cool-?down/i,'Cool-down','Easy effort to bring your heart rate down. Don\'t skip it after hard sessions.'],
+];
+const howFor=t=>{const out=[];for(const[re,n,d]of HOW){if(re.test(t)&&!out.some(o=>o[0]===n))out.push([n,d]);if(out.length>=2)break}return out};
+/* ---------- gear ---------- */
+const GEAR=[
+ {id:'goggles',n:'Swim goggles and silicone cap',by:'2026-12-10',why:'Needed for every swim. Pick goggles that seal without straps first. Clear lenses for indoor pools, tinted for outdoor pools.'},
+ {id:'fins',n:'Short training fins',by:'2026-12-14',why:'Kick drills use them from week 1. Short blades keep your kick close to normal, unlike long diving fins. Until you have them, the plan swaps in no-fin versions.'},
+ {id:'kickboard',n:'Kickboard',by:'2026-12-14',why:'For kick sets. Many pools lend them, so check yours before buying.',opt:true},
+ {id:'buoy',n:'Pull buoy',by:'2027-01-25',why:'Pull sets start in February. Without one, pull sets become easy freestyle with a light kick.'},
+ {id:'road',n:'Road bike',by:'2027-03-01',why:'From March the build for the T100 needs longer outdoor rides in race position, and you race on it on 10 Apr. A hybrid is fine for easy rides but slow and upright. Until you have it, rides use the gym bike or the hybrid.'},
+ {id:'bikekit',n:'Helmet, cycling shoes and pedals, 2 bottle cages, saddle bag with tube and levers, lights',by:'2027-03-01',why:'Everything the road bike needs on the road. A helmet is required in every triathlon.'},
+ {id:'osb',n:'Open-water swim buoy and tinted goggles',by:'2027-03-01',why:'The T100 swim is in open water. Practise sighting at the beach with a buddy, towing the buoy so boats can see you.'},
+ {id:'trisuit',n:'Tri suit and race number belt',by:'2027-03-15',why:'You wear one suit for the whole race. Test it on long sessions before race day so nothing rubs.'},
+ {id:'shoes2',n:'Second pair of running shoes',by:'2027-03-15',why:'Rotating two pairs spreads the load as running volume grows. Replace each pair at about 600 to 800 km.'},
+ {id:'trainer',n:'Smart trainer',by:'2027-05-01',why:'Lets you do structured intervals indoors on the road bike, safe from traffic, heat and rain. The 70.3 build uses it for quality rides.'},
+ {id:'hrstrap',n:'Chest heart-rate strap',by:'2027-06-01',why:'More accurate than wrist heart rate in intervals and in the pool.',opt:true},
+ {id:'aero',n:'Bike fit and clip-on aero bars',by:'2027-08-01',why:'Before the 70.3 build. A comfortable aero position saves a lot of energy over 90 km.'},
+ {id:'pm',n:'Power meter',by:'2028-01-15',why:'For the Ironman year: pacing by watts is the most reliable way to pace a 180 km ride.',opt:true},
+];
+function gearFit(s){const G=S.settings.gear||{};const notes=new Set();let steps=s.steps;let d=s.d||'';
+ if(s.s==='swim'){steps=steps.map(x=>{let n=x.n;if(!G.fins&&/fins/i.test(n)){n=n.replace(/\s*with fins/i,'').replace(/\bfins\b/i,'').trim()+' (no fins yet)';notes.add('No fins yet: kick without them, in shorter reps with more rest.')}
+  if(!G.buoy&&/pull buoy/i.test(n)){n=n.replace(/pull buoy/i,'easy free, light kick (no pull buoy yet)');notes.add('No pull buoy yet: pull sets are easy freestyle with a light kick.')}return n===x.n?x:{...x,n}});d=d.replace(/\s*with fins/gi,'')}
+ if(s.s==='bike'){if(!G.road)notes.add(s.q?'Gym bike: ride the intervals by heart rate and rpm. No power meter needed.':s.long?'Gym bike, or the hybrid outdoors on a flat, quiet route. Carry 2 bottles.':'Gym bike or hybrid.');else if(s.q)notes.add(G.trainer?'Indoors on the smart trainer.':'Road bike, on a quiet route without traffic lights, or on the gym bike.')}
+ return notes.size?{...s,steps,d:(d?d+' ':'')+[...notes].join(' ')}:s}
+const gearDue=()=>{const G=S.settings.gear||{},t=today();return GEAR.filter(g=>!G[g.id]&&!g.opt&&g.by<=add(t,21))};
+const basePlan=date=>(SEED[date]||(date<ANCHOR?[]:gen(date))).map((s,i)=>gearFit({...s,key:date+'#'+i,steps:seedSteps(s)}));
 function dayPlan(date){let out=basePlan(date).filter(s=>!S.moves[s.key]);for(const[k,to]of Object.entries(S.moves))if(to===date){const[o,i]=k.split('#');const s=basePlan(o)[+i];if(s)out.push({...s,moved:o})}
  return adapt(date,out)}
 /* ---------- readiness + adaptation ---------- */
@@ -398,6 +473,7 @@ function vToday(){const C=CTX,t=C.t,P=phase(t),list=dayPlan(t);const c=S.ci[t];
  if(C.prog>1)alerts.push(['good','Two weeks of strong consistency and readiness. Next week is progressed 5%.']);if(C.prog<1)alerts.push(['','Consistency under 60% over two weeks. Next week is trimmed 10% so you can rebuild the habit.']);
  const missed=[];for(let i=1;i<=3;i++){const d=add(t,-i);for(const s of dayPlan(d))if(s.long&&S.log[s.key]?.st==='skip')missed.push(s.t+' on '+fmtD(d))}
  if(missed.length)alerts.push(['',`You skipped ${missed.join(', ')}. Don't stack it on top of this week: one missed session costs almost nothing. Move it only if a rest day is free.`]);
+ const gd=gearDue();if(gd.length)alerts.push(['',`Gear to get: ${gd.map(g=>esc(g.n)+(g.by<=t?' (needed now)':' (by '+fmtD(g.by)+')')).join('; ')}. <a href="#setup" data-go="setup" style="color:inherit;font-weight:700">Tick it off in Setup</a> once you have it.`]);
  if(S.settings.lthr===DEF.lthr&&t<='2027-01-07')alerts.push(['','Your heart-rate zones use a placeholder threshold of 178 bpm. After the LTHR test run on 31 Dec, enter the result in Setup.']);
  const next=[];for(let i=1;i<=6;i++){const d=add(t,i);next.push([d,dayPlan(d)])}
  return `<p class="sub" style="margin:0 0 6px">${fmtD(t)} · ${esc(P.label)}</p><h1>${list.some(s=>s.m)?'Today: '+esc(list.filter(s=>s.m).map(s=>s.t).join(' + ')):'Rest and recover today'}</h1>
@@ -462,6 +538,7 @@ function vSetup(){const st=S.settings;const f=(k,l,hint,step='1')=>`<div class="
  <small class="mut">Race dates set the phases: base, build, peak, taper and recovery are worked out back from each race.</small><div><button class="btn lime" type="submit">Save</button></div></form>
  <section class="card c5"><h2>Your zones</h2><div class="scroll"><table class="zt"><thead><tr><th>Zone</th><th>Run HR</th><th>Run pace</th><th>Bike HR</th></tr></thead><tbody>${zr}</tbody></table></div>
  <p class="small mut">Swim: easy ${pace(st.css+18)}, steady ${pace(st.css+10)}, CSS ${pace(st.css)} per 100 m. Copy these into Garmin Connect › Heart Rate Zones so the watch matches the plan.</p></section>
+ <section class="card c12"><h2>Gear</h2><p class="small mut" style="margin-top:0">Tick what you own. Sessions adapt to your gear, and Today reminds you 3 weeks before you need something.</p><div class="gear">${GEAR.map(g=>{const own=!!(st.gear||{})[g.id];const due=g.by<=today();return `<label class="gi ${own?'own':''}"><input type="checkbox" data-gear="${g.id}" ${own?'checked':''}><span><b>${esc(g.n)}</b><br><span class="small mut">${esc(g.why)}</span></span><span class="pill ${!own&&due&&!g.opt?'lime':''}">${own?'Have it':g.opt?'Optional':due?'Buy now':'By '+fmtD(g.by)}</span></label>`}).join('')}</div></section>
  <section class="card c12"><h2>Garmin data</h2><p style="margin-top:0">Your Garmin Personal API key lives on the server, never in this app. It reads HRV, sleep, resting HR, Body Battery and activities. It can't send workouts to the watch.</p>
  <div class="row" style="margin-bottom:10px"><span class="pill">${S.settings.lastSync?'Last sync '+esc(new Date(S.settings.lastSync).toLocaleString()):'Not synced yet'}</span></div>
  <p class="small mut">Opening the app syncs automatically if the last sync was more than 3 hours ago. Activities CSV from Garmin Connect can also be imported.</p>
@@ -471,11 +548,11 @@ function vSetup(){const st=S.settings;const f=(k,l,hint,step='1')=>`<div class="
 function openDay(d){const l=dayPlan(d);showSheet(`<div class="sh-head" style="background:var(--ink);color:var(--bg)"><button class="x" data-close aria-label="Close" style="background:var(--sf2);color:var(--ink)">×</button><div class="small" style="opacity:.7">${esc(phase(d).label)}</div><h2>${fmtD(d)}</h2></div><div class="sh-body"><div class="sess">${l.map(s=>sessCard(s,d)).join('')||'<p class="mut">Nothing planned.</p>'}</div>${S.ci[d]?`<div class="card small">Check-in: readiness <b>${readiness(d)?.R??'–'}</b>${S.ci[d].note?' · '+esc(S.ci[d].note):''}</div>`:''}</div>`)}
 function openSess(key,d){const s=dayPlan(d).find(x=>x.key===key);if(!s)return;const l=S.log[key]||{},a=actMatch(d,s);const isE=['swim','bike','run'].includes(s.s);
  const prof=s.steps.some(x=>x.min||x.dist)?`<div class="prof">${s.steps.flatMap(x=>x.rep?Array.from({length:x.rep},()=>[[x.on,x.z],[x.off,x.oz||1]]).flat():[[x.min||x.dist/50,x.z]]).filter(([m])=>m>0).map(([m,z])=>{const n=typeof z==='number'?z:(SWZ[z]?.[0]||2);return `<i style="flex:${m};height:${18+n*16}%;background:${ZC[Math.round(n)]}"></i>`}).join('')}</div>`:'';
- const steps=s.steps.map(x=>{const n=x.z==null?0:zNum(x);const zt=s.s==='swim'?swimText(x.z):zoneText(s.s,typeof x.z==='number'?Math.round(x.z):null);return `<div class="st"><span class="z" style="background:${ZC[Math.round(n)]||'#ddd'}">${esc(zLabel(s,x)||'·')}</span><span><b>${esc(x.n)}</b>${x.rep?`<br><span class="small mut">${x.rep} × (${x.on<1?Math.round(x.on*60)+' s':x.on+' min'} on, ${x.off<1?Math.round(x.off*60)+' s':x.off+' min'} easy)</span>`:''}${x.x?`<br><span class="small mut">${esc(x.x)}</span>`:''}${zt?`<br><span class="small mut num">${esc(zt)}</span>`:''}</span><span class="num mut small">${x.dist?x.dist+' m':x.min?hm(x.min):''}</span></div>`}).join('');
+ const steps=s.steps.map(x=>{const n=x.z==null?0:zNum(x);const zt=s.s==='swim'?swimText(x.z):zoneText(s.s,typeof x.z==='number'?Math.round(x.z):null);const tips=howFor(x.n+' '+(x.x||'')+(/^(main|steady|easy|endurance)/i.test(x.n)?' '+s.t:''));const row=`<span class="z" style="background:${ZC[Math.round(n)]||'#ddd'}">${esc(zLabel(s,x)||'·')}</span><span><b>${esc(x.n)}</b>${x.rep?`<br><span class="small mut">${x.rep} × (${x.on<1?Math.round(x.on*60)+' s':x.on+' min'} on, ${x.off<1?Math.round(x.off*60)+' s':x.off+' min'} easy)</span>`:''}${x.x?`<br><span class="small mut">${esc(x.x)}</span>`:''}${zt?`<br><span class="small mut num">${esc(zt)}</span>`:''}</span><span class="num mut small">${x.dist?x.dist+' m':x.min?hm(x.min):''}</span>`;return tips.length?`<details class="stw"><summary class="st">${row.replace('</b>','</b> <span class="how">How to</span>')}</summary><div class="exp">${tips.map(([n,d])=>`<b>${esc(n)}</b><p>${esc(d)}</p>`).join('')}</div></details>`:`<div class="st">${row}</div>`}).join('');
  const tot=s.steps.reduce((t,x)=>t+(x.dist||0),0);
  showSheet(`<div class="sh-head" style="background:${s.s==='race'?'#111':sc(s)}"><button class="x" data-close aria-label="Close">×</button><div class="small" style="opacity:.85">${fmtD(d)} · ${SPORT[s.s]?.n||''}</div><h2>${esc(s.t)}</h2><div class="row"><span class="pill" style="background:rgba(255,255,255,.22);color:#fff">${s.m?hm(s.m):'Rest'}</span>${tot?`<span class="pill" style="background:rgba(255,255,255,.22);color:#fff">${tot} m</span>`:''}${s.q?'<span class="pill" style="background:rgba(255,255,255,.22);color:#fff">Quality</span>':''}${s.long?'<span class="pill" style="background:rgba(255,255,255,.22);color:#fff">Key long session</span>':''}</div></div>
  <div class="sh-body">${s.why?.length?`<div class="alert">${s.why.map(esc).join('<br>')}${s.orig?`<br><span class="small">Originally: ${esc(s.orig.t)}, ${hm(s.orig.m)}</span>`:''}</div>`:''}
- ${prof}${steps?`<div class="steps">${steps}</div>`:''}<p style="margin:0">${esc(s.d||'')}</p>${s.orig&&s.orig.d!==s.d?`<p class="small mut" style="margin:0">Original notes: ${esc(s.orig.d)}</p>`:''}
+ ${howFor(s.t).length?`<div class="about">${howFor(s.t).slice(0,1).map(([n,d])=>`<b>About this session: ${esc(n)}</b><p>${esc(d)}</p>`).join('')}</div>`:''}${prof}${steps?`<div class="steps">${steps}</div><p class="small mut" style="margin:-8px 0 0">Tap a step marked How to for instructions.</p>`:''}<p style="margin:0">${esc(s.d||'')}</p>${s.orig&&s.orig.d!==s.d?`<p class="small mut" style="margin:0">Original notes: ${esc(s.orig.d)}</p>`:''}
  ${a?`<div class="card"><b>From Garmin</b><div class="row small" style="margin-top:6px"><span class="num">${hm(a.min)}</span>${a.km?`<span class="num">${(+a.km).toFixed(2)} km</span>`:''}${a.hr?`<span class="num">avg ${a.hr} bpm</span>`:''}<span class="mut">${esc(a.name)}</span></div></div>`:''}
  ${s.m||isE?`<form id="logForm" class="card" style="display:grid;gap:14px"><h3>Log it</h3><div class="seg3" data-seg="st">${[['done','Done'],['part','Partly'],['skip','Skipped']].map(([k,n])=>`<button type="button" class="${l.st===k?'on':''}" data-v="${k}">${n}</button>`).join('')}</div>
  <div class="form"><div class="f"><label for="lg_min">Minutes</label><input type="number" id="lg_min" value="${esc(l.min??(a?a.min:s.m))}"></div><div class="f"><label for="lg_rpe">Effort, RPE <span id="rpeV">${esc(l.rpe??5)}</span>/10</label><input type="range" min="1" max="10" id="lg_rpe" value="${esc(l.rpe??5)}"></div></div>
@@ -512,6 +589,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('button,[data-cl
  if(id==='expAll')return copy(JSON.stringify({settings:S.settings,moves:S.moves,ci:S.ci,log:S.log,act:S.act}))});
 $('#scrim').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(S.view==='calendar'&&!S.open&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target===document.body){const d=pd(S.calM+'-01');S.calM=ds(new Date(d.getFullYear(),d.getMonth()+(e.key==='ArrowLeft'?-1:1),1)).slice(0,7);render()}});
+document.addEventListener('change',e=>{const g=e.target.dataset?.gear;if(!g)return;S.settings.gear={...(S.settings.gear||{}),[g]:e.target.checked};saveSettings();CTX=null;render();toast(e.target.checked?'Plan updated for your new gear':'Updated')});
 document.addEventListener('input',e=>{if(e.target.id==='lg_rpe')$('#rpeV').textContent=e.target.value;if(e.target.id==='ci_date'){S.ciDate=e.target.value;render()}});
 const segV=k=>{const b=document.querySelector(`[data-seg="${k}"] button.on`);return b?b.dataset.v:null};
 const numV=id=>{const v=$('#'+id)?.value;return v===''||v==null?null:+v};
