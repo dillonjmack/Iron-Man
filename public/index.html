@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Langkawi Build</title>
+<title>IronMan</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Langkawi">
+<meta name="apple-mobile-web-app-title" content="IronMan">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -185,7 +185,7 @@ nav.tabs{display:none}
 <div class="scrim" id="scrim"></div>
 <aside class="sheet" id="sheet" aria-modal="true" role="dialog"></aside>
 <div class="toast" id="toast"></div>
-<div class="lock" id="lock"><form id="lockForm" class="lockbox"><span class="logo" style="width:56px;height:56px;border-radius:16px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" stroke-width="2.4" stroke-linecap="round"><path d="M3 15c3-4 5-4 7 0s4 4 7 0 4-4 4-4"/></svg></span><h1 style="font-size:30px">Langkawi Build</h1><p class="mut" style="margin:0">Enter your app passcode. You only do this once per device.</p><input type="password" id="lockIn" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode"><button class="btn lime" type="submit">Unlock</button><p id="lockMsg" class="small" style="margin:0;color:var(--bad)"></p></form></div>
+<div class="lock" id="lock"><form id="lockForm" class="lockbox"><span class="logo" style="width:56px;height:56px;border-radius:16px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" stroke-width="2.4" stroke-linecap="round"><path d="M3 15c3-4 5-4 7 0s4 4 7 0 4-4 4-4"/></svg></span><h1 style="font-size:30px">IronMan</h1><p class="mut" style="margin:0">Enter your app passcode. You only do this once per device.</p><input type="password" id="lockIn" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode"><button class="btn lime" type="submit">Unlock</button><p id="lockMsg" class="small" style="margin:0;color:var(--bad)"></p></form></div>
 <input type="file" id="file" accept=".json,.csv,application/json,text/csv" class="hide">
 <script>
 {
@@ -488,7 +488,7 @@ function showSheet(h){const sh=$('#sheet');sh.innerHTML=h;sh.classList.add('on')
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');S.open=null}
 function workoutText(s,d){return `${fmtD(d)}: ${s.t} (${hm(s.m)})\n`+s.steps.map(x=>`- ${x.n}${x.dist?' ('+x.dist+' m)':x.min&&!x.rep?' ('+hm(x.min)+')':''}${zLabel(s,x)?' · '+zLabel(s,x):''}${x.x?' · '+x.x:''}`).join('\n')+(s.d?'\n'+s.d:'')}
 /* ---------- main render ---------- */
-function render(){CTX=context();$('#side').innerHTML=`<div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" stroke-width="2.4" stroke-linecap="round"><path d="M3 15c3-4 5-4 7 0s4 4 7 0 4-4 4-4"/></svg></span>Langkawi Build</div>${navHTML()}<div class="foot">${S.mode==='cloud'?'Synced across your devices':'Saved on this device'}</div>`;
+function render(){CTX=context();$('#side').innerHTML=`<div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" stroke-width="2.4" stroke-linecap="round"><path d="M3 15c3-4 5-4 7 0s4 4 7 0 4-4 4-4"/></svg></span>IronMan</div>${navHTML()}<div class="foot">${S.mode==='cloud'?'Synced across your devices':'Saved on this device'}</div>`;
  $('#tabs').innerHTML=navHTML();const v=S.view;$('#main').innerHTML=v==='calendar'?vCalendar():v==='trends'?vTrends():v==='checkin'?vCheckin():v==='setup'?vSetup():vToday();if(v==='trends')drawTrends();
  hideCoachIfNone()}
 function hideCoachIfNone(){}

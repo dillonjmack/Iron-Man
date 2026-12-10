@@ -1,4 +1,4 @@
-# Langkawi Build
+# IronMan
 
 Adaptive Ironman training app (IRONMAN Malaysia, Langkawi, Nov 2028). It installs to your phone's home screen as an app (PWA) and syncs with Garmin through the Garmin Connect **Personal API**.
 

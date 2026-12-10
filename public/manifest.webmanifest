@@ -1,6 +1,6 @@
 {
-  "name": "Langkawi Build",
-  "short_name": "Langkawi",
+  "name": "IronMan",
+  "short_name": "IronMan",
   "description": "Adaptive Ironman training plan driven by Garmin data",
   "start_url": "/#today",
   "scope": "/",
