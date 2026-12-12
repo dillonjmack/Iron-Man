@@ -181,6 +181,9 @@ nav.tabs{display:none}
  .sh-head{border-radius:22px 22px 0 0}
 }
 @media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+#ptr{position:fixed;left:50%;top:0;z-index:60;transform:translate(-50%,-48px);width:36px;height:36px;border-radius:50%;background:var(--card,#fff);box-shadow:0 2px 10px rgba(0,0,0,.18);display:grid;place-items:center;font-size:18px;color:var(--ink,#111);pointer-events:none;opacity:0;transition:opacity .15s}
+#ptr.spin{animation:ptrspin .8s linear infinite}@keyframes ptrspin{to{rotate:360deg}}
+html,body{overscroll-behavior-y:contain}
 </style>
 </head>
 <body>
@@ -251,7 +254,7 @@ const loadDoc=d=>loadDocs([d]);
 async function loadMonths(center,back=3,fwd=1){const d=pd(center+'-01');const docs=[];for(let i=-back;i<=fwd;i++){const x=new Date(d.getFullYear(),d.getMonth()+i,1);docs.push('m-'+ds(x).slice(0,7))}await loadDocs(docs)}
 async function boot(){if(!PASS)return showLock();try{const j=await api('/api/data?docs=profile');if(j.store===false){S.mode='device';toast('No database yet: data stays on this device');render();return}
  COL=true;S.mode='cloud';S.loaded.add('profile');absorb('profile',j.profile);flush();await loadMonths(ym(today()),3,1);hideLock();render();
- const last=S.settings.lastSync;if(!last||Date.now()-Date.parse(last)>3*3600e3)syncGarmin(false)}catch(e){if(e.message!=='locked'){S.mode='device';toast('Offline: showing what is on this device');render()}}}
+ const last=S.settings.lastSync;const forced=sessionStorage.getItem('lb-ptr');sessionStorage.removeItem('lb-ptr');if(forced||!last||Date.now()-Date.parse(last)>3*3600e3)syncGarmin(!!forced)}catch(e){if(e.message!=='locked'){S.mode='device';toast('Offline: showing what is on this device');render()}}}
 function showLock(msg){const l=$('#lock');l.classList.add('on');$('#lockMsg').textContent=msg||'';setTimeout(()=>$('#lockIn')?.focus(),50)}
 function hideLock(){$('#lock').classList.remove('on')}
 let syncing=false;
@@ -637,6 +640,16 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h
 S.view=VIEWS.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'today';
 render();
 boot();
+/* ---------- pull to refresh: newest app version + fresh data + Garmin sync ---------- */
+(()=>{const el=document.createElement('div');el.id='ptr';el.textContent='↻';document.body.appendChild(el);let y0=null,dy=0,busy=false;const TH=80;
+ const blocked=t=>t.closest('.sheet.on,#lock.on,input,textarea,select,[data-noptr]');
+ addEventListener('touchstart',e=>{if(busy||scrollY>0||e.touches.length>1||blocked(e.target)){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
+ addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||scrollY>0){el.style.opacity=0;return}const p=Math.min(dy,TH*1.5);el.style.opacity=Math.min(1,p/TH);el.style.transform=`translate(-50%,${p*.6-48}px) rotate(${p*3}deg)`},{passive:true});
+ addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(dy<TH){el.style.opacity=0;el.style.transform='translate(-50%,-48px)';return}
+  busy=true;el.style.transform='translate(-50%,16px)';el.classList.add('spin');
+  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch{}
+  sessionStorage.setItem('lb-ptr','1');location.reload()});
+})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
 </script>
