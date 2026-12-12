@@ -434,6 +434,7 @@ function readiness(date){const c=S.ci[date];if(!c)return null;const prev=[];for(
  if(c.bb){comp.push([+c.bb,1]);parts.bb=+c.bb}
  if(c.sore){const s=(5-c.sore)/4*100;comp.push([s,1]);parts.sore=s}
  if(c.energy){const s=(c.energy-1)/4*100;comp.push([s,1]);parts.energy=s}
+ if(comp.length<2&&!c.ill&&!(c.knee>=5))return null;/* one metric alone (e.g. Body Battery before sleep syncs) is not enough */
  if(!comp.length)return null;let R=comp.reduce((a,[v,w])=>a+v*w,0)/comp.reduce((a,[,w])=>a+w,0);if(c.ill)R=Math.min(R,20);if(c.knee>=5)R=Math.min(R,45);
  return{R:Math.round(R),parts}}
 const rLabel=R=>R>=80?'Primed':R>=60?'Ready':R>=40?'Hold back':'Recover';
@@ -441,7 +442,7 @@ const rColor=R=>R>=80?'var(--lime)':R>=60?'#7ddc9a':R>=40?'var(--warn)':'var(--b
 function loadOn(date){let t=0;for(const s of basePlan(date)){const l=S.log[s.key];const a=actMatch(date,s);const min=l?.st==='skip'?0:l?(+l.min||s.m):a?a.min:0;t+=min*((+l?.rpe||5)/5)}for(const x of extras(date)){const l=S.log[x.key];t+=x.m*((+l?.rpe||5)/5)}return t}
 function acwr(t){let a=0,c=0,n=0;for(let i=1;i<=28;i++){const d=add(t,-i);const L=loadOn(d);if(i<=7)a+=L;c+=L;if(S.log[d+'#0']||S.ci[d]||S.act[d])n++}return n>=14&&c>0?(a/7)/(c/28):null}
 function compliance(from,to){let p=0,d=0,any=false;for(let x=from;x<=to;x=add(x,1)){for(const s of basePlan(x)){if(!['swim','bike','run'].includes(s.s)||!s.m)continue;p+=s.m;const l=S.log[s.key];const a=actMatch(x,s);if(l||a)any=true;d+=l?(l.st==='skip'?0:Math.min(+l.min||s.m,s.m)):a?Math.min(a.min,s.m):0}}return p&&any?d/p:null}
-function context(){const t=today();const cd=S.ci[t]?t:S.ci[add(t,-1)]?add(t,-1):null;const rd=cd?readiness(cd):null;let knee=null;for(let i=0;i<3&&knee==null;i++){const c=S.ci[add(t,-i)];if(c&&c.knee!=null&&c.knee!=='')knee=+c.knee}
+function context(){const t=today();const cd=readiness(t)?t:readiness(add(t,-1))?add(t,-1):null;const rd=cd?readiness(cd):null;let knee=null;for(let i=0;i<3&&knee==null;i++){const c=S.ci[add(t,-i)];if(c&&c.knee!=null&&c.knee!=='')knee=+c.knee}
  const ill=!!S.ci[t]?.ill;const ac=acwr(t);const comp=compliance(add(t,-14),add(t,-1));const rs=[];for(let i=1;i<=14;i++){const r=readiness(add(t,-i));if(r)rs.push(r.R)}const avgR=mean(rs);
  let prog=1;const enough=diff(ANCHOR,t)>=14&&rs.length>=7;if(enough&&comp!=null&&comp>=.9&&avgR>=70)prog=1.05;else if(enough&&comp!=null&&comp<.6)prog=.9;
  return{t,cd,R:rd?.R??null,parts:rd?.parts||{},knee,ill,ac,comp,prog,avgR}}
