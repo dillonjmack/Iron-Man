@@ -451,7 +451,7 @@ function easyVersion(s,f){const m=r5(s.m*f);if(s.s==='swim')return{...s,m,q:fals
  const st=m>=25?[{n:'Warm-up',min:10,z:1},{n:'Steady, conversational',min:m-15,z:2},{n:'Cool-down',min:5,z:1}]:[{n:'Easy',min:m,z:1}];return{...s,m,q:false,steps:st,t:'Easy '+(SPORT[s.s]?.n||'').toLowerCase()}}
 function scaleS(s,f){if(f===1)return s;const steps=s.steps.map(x=>x.rep?{...x,rep:Math.max(1,Math.round(x.rep*f)),min:Math.max(1,Math.round(x.rep*f))*(x.on+x.off)}:x.dist?{...x,dist:r50(x.dist*f),min:x.min*f}:x.min?{...x,min:x.min*f}:x);return{...s,steps,m:r5(s.m*f)}}
 function adapt(date,list){const C=CTX||(CTX=context());const off=diff(C.t,date);if(off<0||off>13)return list;const thisWeekEnd=add(monday(C.t),6);
- return list.map(s=>{if(s.extra||['rest','race','test'].includes(s.s)||!s.m)return s;let o=s,why=[];const endu=['swim','bike','run'].includes(s.s);
+ return list.map(s=>{if(S.log[s.key]||s.extra||['rest','race','test'].includes(s.s)||!s.m)return s;let o=s,why=[];const endu=['swim','bike','run'].includes(s.s);
   if(off<=1&&C.ill){if(off===0){return{...s,orig:s,swapped:true,m:0,s:'rest',t:'Rest (feeling ill)',steps:[],d:'Above the neck and no fever: an easy 20 min walk is fine. Below the neck or fever: full rest.',why:['You logged feeling ill']}}o=easyVersion(o,.6);why.push('Easing back after illness')}
   if(s.s==='run'&&C.knee!=null&&off<=3){if(C.knee>=5){return{...s,orig:s,swapped:true,s:'bike',t:'Bike instead of run',steps:[{n:'Easy',min:s.m,z:2}],why:['Knee pain '+C.knee+'/10: run swapped for the bike. See your physio if it stays at 5 or more.']}}
    if(C.knee>=3&&off<=2){o=easyVersion({...o,m:Math.min(o.m,30)},1);why.push('Knee pain '+C.knee+'/10: capped at 30 min, flat, zone 2')}}
