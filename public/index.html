@@ -504,10 +504,10 @@ function adapt(date,list){const C=CTX||(CTX=context());const off=diff(C.t,date);
   if(endu&&C.prog!==1&&date>thisWeekEnd&&date<=add(thisWeekEnd,7)){o=scaleS(o,C.prog);why.push(C.prog>1?'Progressed 5%: great consistency and readiness':'Trimmed 10% to rebuild consistency')}
   if(o===s&&!why.length)return s;const changed=o!==s;return{...o,orig:changed?s:null,why}})}
 /* ---------- Garmin activities ---------- */
-const mapSport=t=>{t=String(t||'').toLowerCase();if(/swim/.test(t))return'swim';if(/cycl|bik|ride|spin|virtual/.test(t))return'bike';if(/run|treadmill/.test(t))return'run';if(/strength|weight/.test(t))return'strength';return null};
-function actMatch(date,s){const L=S.act[date];if(!L)return null;const same=L.filter(a=>a.sport===s.s);if(!same.length)return null;const plan=basePlan(date).filter(x=>x.s===s.s);const idx=plan.findIndex(x=>x.key===s.key);return same[Math.max(0,idx)]||null}
+const mapSport=t=>{t=String(t||'').toLowerCase();if(/swim/.test(t))return'swim';if(/cycl|bik|ride|spin|virtual/.test(t))return'bike';if(/run|treadmill/.test(t))return'run';if(/strength|weight/.test(t))return'strength';if(/cardio|elliptical/.test(t))return'cardio';return null};
+function actMatch(date,s){const L=S.act[date];if(!L)return null;let same=L.filter(a=>a.sport===s.s);if(!same.length&&s.s==='bike')same=L.filter(a=>a.sport==='cardio');/* gym bike recorded as Garmin 'Cardio' */if(!same.length)return null;const plan=basePlan(date).filter(x=>x.s===s.s);const idx=plan.findIndex(x=>x.key===s.key);return same[Math.max(0,idx)]||null}
 /* ---------- heart-rate insights (avg HR per Garmin activity) ---------- */
-const HRS={run:'lthr',bike:'bikeLthr'};
+const HRS={run:'lthr',bike:'bikeLthr',cardio:'bikeLthr'};
 const z2Top=sp=>HRS[sp]?Math.round(S.settings[HRS[sp]]*(sp==='run'?RUNZ:BIKEZ)[1][1]):null;
 function hrFactor(a){if(!a?.hr||!HRS[a.sport]||a.min<5)return null;return clamp(Math.pow(a.hr/S.settings[HRS[a.sport]]/.87,3),.4,2.5)}/* 1 = top of zone 2, like RPE 5 */
 const effOf=a=>(a.sport==='run'||a.sport==='bike')&&a.km>(a.sport==='run'?.8:3)&&a.min>=10&&a.hr>90?(a.km*1000/a.min)/a.hr:null;/* metres per heartbeat */
