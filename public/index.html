@@ -227,7 +227,7 @@ const ANCHOR='2026-12-07';
 const SPORT={swim:{n:'Swim',c:'var(--swim)'},bike:{n:'Bike',c:'var(--bike)'},run:{n:'Run',c:'var(--run)'},strength:{n:'Strength',c:'var(--strength)'},mobility:{n:'Prehab',c:'var(--mobility)'},rest:{n:'Rest',c:'var(--mobility)'},other:{n:'Other',c:'var(--mobility)'},rugby:{n:'Rugby',c:'#0f9d58'},test:{n:'Test',c:'var(--race)'},race:{n:'Race',c:'var(--race)'}};
 const ZC=['#cfd6de','#9fe0c4','#c8f53b','#ffd166','#ff9f5a','#ff5d73'];
 /* ---------- state ---------- */
-const DEF={gear:{goggles:true},kg:84,lthr:178,bikeLthr:172,maxhr:198,rhr0:58,thr:345,css:180,ftp:0,
+const DEF={gear:{goggles:true},kg:84,goal:'lose',lthr:178,bikeLthr:172,maxhr:198,rhr0:58,thr:345,css:180,ftp:0,
  races:[{id:'t100',n:'T100 Singapore Sprint',d:'2027-04-10',type:'sprint'},{id:'h1',n:'70.3 or 100 km race (date TBC)',d:'2027-11-14',type:'70.3'},{id:'h2',n:'Second 70.3 (date TBC)',d:'2028-06-18',type:'70.3'},{id:'im',n:'IRONMAN Malaysia, Langkawi',d:'2028-11-11',type:'full'}]};
 const S={settings:structuredClone(DEF),moves:{},ci:{},log:{},act:{},loaded:new Set(),mode:'device',view:'today',calM:ym(today())};
 const LS='langkawi-build-v1';
@@ -582,7 +582,11 @@ function trainMin(date){/* effective training minutes: what was actually done (l
   const w=s.s==='strength'?.6:1;if(l?.st==='skip')continue;if(l||a){const min=l?(+l.min||s.m):a.min;const hf=hrFactor(a),rf=l?.rpe?+l.rpe/5:null;M+=min*w*(rf!=null&&hf!=null?(rf+hf)/2:rf??hf??1);done++}else if(date>=t)M+=s.m*w*(s.q?1.2:1)}
  const ex=extras(date);for(const x of ex){M+=x.m*((+S.log[x.key]?.rpe||5)/5)*(x.s==='strength'?.6:1);done++}const exS=new Set(ex.map(x=>x.s));
  for(const a of S.act[date]||[])if(!used.has(a.id)&&!exS.has(a.sport)){M+=(a.min||0)*(hrFactor(a)??1);done++}return{M,done}}
-function macros(date){const kg=+S.settings.kg||84,t=today();const{M,done}=trainMin(date);const why=[];
+function mfpGoals(m,date){const k=m.kcal,pc={C:Math.round(m.C*4/k*100),P:Math.round(m.P*4/k*100)},hrs=Math.max(0,trainMin(date).M)/60;pc.F=100-pc.C-pc.P;
+ const rows=[['Calories',k.toLocaleString()+' kcal'],['Carbohydrates',m.C+' g ('+pc.C+'%)'],['Protein',m.P+' g ('+pc.P+'%)'],['Fat',m.F+' g ('+pc.F+'%)'],['Saturated fat','under '+Math.round(k*.1/9)+' g'],['Fibre',Math.round(k/1000*14)+' g or more'],['Sugar','under '+Math.round(k*.1/4)+' g (gels and sports drinks during training are extra)'],['Sodium',(hrs>=.75?'3,000 to 4,000':'2,000 to 2,300')+' mg'+(hrs>=.75?' (heavy sweating in Singapore heat)':'')],['Potassium','3,500 mg or more'],['Water',(Math.round((2.5+hrs*.6)*10)/10)+' L, more if you sweat heavily']];
+ return{pc,rows,typ:'set it to about 2,750 kcal: 50% carbs, 23% protein, 27% fat'}}
+function curKg(date){for(let i=0;i<14;i++){const w=+S.ci[add(date,-i)]?.wt;if(w)return w}return +S.settings.kg||84}
+function macros(date){const kg=curKg(date),t=today();const{M,done}=trainMin(date);const why=[];
  const longest=Math.max(0,...dayPlan(date).filter(s=>['swim','bike','run'].includes(s.s)&&S.log[s.key]?.st!=='skip').map(s=>s.m));
  let cpk=clamp(3.5+M*.025,3.5,7),ppk=1.8;
  if(date<=t&&done)why.push('Based on what you actually did'+(date===t?' so far, plus what is still planned':''));
@@ -592,14 +596,15 @@ function macros(date){const kg=+S.settings.kg||84,t=today();const{M,done}=trainM
  if(r&&r.R<40){ppk=2;why.push(`Readiness ${r.R}: extra protein for recovery`)}else if(c.sleep&&+c.sleep<6){ppk=2;why.push(`Short sleep (${c.sleep} h): extra protein, and keep carbs around training`)}
  if(date===t&&CTX?.fat){ppk=2;why.push('Heart rate running high for your pace: eat enough, don\'t diet this week')}
  if(c.ill){cpk=Math.max(cpk,4);why.push('Feeling ill: eat normally, don\'t under-fuel')}
- const C=Math.round(cpk*kg/5)*5,P=Math.round(ppk*kg/5)*5,F=Math.round(kg/5)*5;
+ let C=Math.round(cpk*kg/5)*5,P=Math.round(ppk*kg/5)*5,F=Math.round(kg/5)*5,cut=0;
+ if(S.settings.goal==='lose'&&!c.ill){cut=cpk>=6?0:cpk>=4.5?250:400;if(cut){P=Math.max(P,Math.round(1.9*kg/5)*5);const fc=Math.max(0,Math.min(Math.round(cut*.3/9),F-Math.round(.8*kg)));F-=fc;C=Math.max(Math.round(3*kg/5)*5,C-Math.round((cut-fc*9)/4/5)*5);why.push(`Fat loss: about ${cut} kcal under on ${cpk>=4.5?'a normal':'an easy'} day`)}else why.push('Fat loss mode, but no deficit on a big day: fuel it fully')}
  const type=M<5?'Rest day':cpk>=6?'Big day':cpk>=4.5?'Training day':'Light day';
  const tips=[];if(longest>=75)tips.push(`During the ${longest>=90?'long ':''}session: 30 to 60 g carbs an hour after the first hour (gel, banana or sports drink), plus 500 to 750 ml water an hour with electrolytes.`);
  if(M>0)tips.push(`Within 2 h after training: about ${Math.round(kg/5)*5} g carbs + ${Math.round(.3*kg/5)*5} g protein, e.g. chicken rice, or milk and a banana.`);
  tips.push(`Protein in 4 meals of about ${Math.round(P/4/5)*5} g, one before bed.`);
- return{C,P,F,kcal:Math.round((C*4+P*4+F*9)/50)*50,type,cpk,M:Math.round(M),tips,why}}
+ return{C,P,F,kcal:Math.round((C*4+P*4+F*9)/50)*50,type,cpk,M:Math.round(M),tips,why,kg,cut}}
 function macroCard(date){const m=macros(date);return `<section class="card c12"><div class="row"><h2 class="sp">Fuel ${date===today()?'today':'for '+fmtD(date)}</h2><span class="pill">${m.type} · ${m.cpk.toFixed(1)} g/kg carbs</span></div>
- <div class="macros"><div><b class="num">${m.C}</b><span>g carbs</span></div><div><b class="num">${m.P}</b><span>g protein</span></div><div><b class="num">${m.F}</b><span>g fat</span></div><div><b class="num">${m.kcal.toLocaleString()}</b><span>kcal, about</span></div></div>
+ <div class="macros"><div><b class="num">${m.C}</b><span>g carbs</span></div><div><b class="num">${m.P}</b><span>g protein</span></div><div><b class="num">${m.F}</b><span>g fat</span></div><div><b class="num">${m.kcal.toLocaleString()}</b><span>kcal, about</span></div></div>${(x=>`<details class="stw" style="margin-top:12px"><summary class="st" style="grid-template-columns:minmax(0,1fr) auto"><span><b>Goals for MyFitnessPal</b><br><span class="small mut">${x.pc.C}% carbs · ${x.pc.P}% protein · ${x.pc.F}% fat of ${m.kcal.toLocaleString()} kcal</span></span><span class="how">Show</span></summary><div class="exp"><table class="zt"><tbody>${x.rows.map(([a,b])=>`<tr><td style="padding:8px 8px 8px 0;vertical-align:top;white-space:nowrap">${a}</td><td style="padding:8px 0;overflow-wrap:anywhere"><b>${b}</b></td></tr>`).join('')}</tbody></table><p class="small mut">MyFitnessPal's free version takes one set of goals as calories plus % carbs, protein and fat. Set it once to your <b>typical training day</b> (${x.typ}), then use this card to see how today differs. Premium lets you set goals per day.</p></div></details>`)(mfpGoals(m,date))}
  ${m.why.length?`<p class="small" style="margin:12px 0 0"><b>Adjusted:</b> ${esc(m.why.join('; '))}.</p>`:''}<ul class="small mut" style="margin:12px 0 0;padding-left:18px">${m.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="small mut" style="margin:8px 0 0">Carbs follow the training you actually do (Garmin and your logs), protein rises when recovery is poor. Set for ${+S.settings.kg||84} kg (change it in Setup).</p></section>`}
 /* ---------- views ---------- */
 function vToday(){const C=CTX,t=C.t,P=phase(t),list=dayPlan(t);const c=S.ci[t];
@@ -669,7 +674,7 @@ function vCheckin(){const d=S.ciDate||today(),c=S.ci[d]||{};const f=(k,l,hint,ph
  return `<h1>Morning check-in</h1><p class="sub">Sync Garmin fills HRV, sleep, resting HR and Body Battery for you. Add how you feel and your knee, or type numbers in if the sync is missing any.</p>
  <form id="ciForm" class="card" style="display:grid;gap:18px;max-width:820px"><div class="f" style="max-width:260px"><label for="ci_date">Date</label><input type="date" id="ci_date" value="${d}"></div>
  <div class="form">${f('hrv','Overnight HRV','Garmin: Health Stats › HRV status, last night avg','e.g. 62')}${f('hrv7','HRV 7-day average','Same screen. Leave blank and the app works it out','e.g. 58')}
- ${f('rhr','Resting heart rate','bpm, from the morning report','e.g. 55')}${f('sleep','Sleep','hours','e.g. 7.5','0.1')}${f('bb','Body Battery at wake','0 to 100','e.g. 78')}${f('tr','Training readiness','0 to 100, from the Forerunner 265','e.g. 64')}</div>
+ ${f('rhr','Resting heart rate','bpm, from the morning report','e.g. 55')}${f('sleep','Sleep','hours','e.g. 7.5','0.1')}${f('bb','Body Battery at wake','0 to 100','e.g. 78')}${f('tr','Training readiness','0 to 100, from the Forerunner 265','e.g. 64')}${f('wt','Body weight','kg, morning, after the toilet, before eating','e.g. 84.0','0.1')}</div>
  ${sg('sore','Muscle soreness, 1 none to 5 very sore',5,1)}${sg('energy','Energy, 1 flat to 5 great',5,1)}${sg('knee','Knee pain, 0 none to 10 worst',11,0)}
  <label class="row" style="font-weight:600;min-height:44px"><input type="checkbox" id="ci_ill" ${c.ill?'checked':''} style="width:22px;height:22px"> I feel ill today</label>
  <div class="f"><label for="ci_note">Notes</label><textarea id="ci_note" placeholder="Stress, exams, travel, anything that matters">${esc(c.note||'')}</textarea></div>
@@ -679,7 +684,7 @@ function vSetup(){const st=S.settings;const f=(k,l,hint,step='1')=>`<div class="
  return `<h1>Setup</h1><p class="sub">${S.mode==='cloud'?'Synced across your phone and laptop.':'Saved on this device only until the database is connected.'}</p><div class="grid">
  <form id="stForm" class="card c7" style="display:grid;gap:16px"><h2>Zones and thresholds</h2><div class="form">${f('lthr','Run threshold HR (LTHR)','bpm. From the 31 Dec test: average HR of the last 20 min')}${f('bikeLthr','Bike threshold HR','bpm. Usually 5 to 8 below run')}
  <div class="f"><label for="st_thr">Run threshold pace</label><input type="text" id="st_thr" value="${pace(st.thr)}"><small>min:sec per km, about your 1-hour race pace</small></div><div class="f"><label for="st_css">Swim CSS</label><input type="text" id="st_css" value="${pace(st.css)}"><small>min:sec per 100 m. Sets swim sizes and paces</small></div>
- ${f('rhr0','Normal resting HR','bpm, used until you have a week of check-ins')}${f('ftp','Bike FTP','watts. 0 = use the estimate of 190 W. Test it with a 20 min all-out ride (FTP = 95% of the average) once the physio clears hard efforts')}${f('kg','Body weight','kg. Sets your daily macros','0.1')}</div>
+ ${f('rhr0','Normal resting HR','bpm, used until you have a week of check-ins')}${f('ftp','Bike FTP','watts. 0 = use the estimate of 190 W. Test it with a 20 min all-out ride (FTP = 95% of the average) once the physio clears hard efforts')}${f('kg','Body weight','kg. Used until you log weight in a check-in','0.1')}<div class="f"><label for="st_goal">Nutrition goal</label><select id="st_goal"><option value="lose" ${st.goal==='lose'?'selected':''}>Lose fat slowly (0.25 to 0.5 kg a week)</option><option value="maintain" ${st.goal!=='lose'?'selected':''}>Maintain weight</option></select><small>Fat loss: 250 to 400 kcal under on easy and normal days, fully fuelled on big days</small></div></div>
  <h2 style="margin-top:8px">Races</h2>${st.races.map((r,i)=>`<div class="form" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div class="f"><label for="rn_${i}">${{sprint:'Sprint',['70.3']:'70.3',full:'Ironman'}[r.type]}</label><input type="text" id="rn_${i}" value="${esc(r.n)}"></div><div class="f"><label for="rd_${i}">Date</label><input type="date" id="rd_${i}" value="${esc(r.d)}"></div></div>`).join('')}
  <small class="mut">Race dates set the phases: base, build, peak, taper and recovery are worked out back from each race.</small><div><button class="btn lime" type="submit">Save</button></div></form>
  <section class="card c5"><h2>Your zones</h2><div class="scroll"><table class="zt"><thead><tr><th>Zone</th><th>Run HR</th><th>Run pace</th><th>Bike HR</th></tr></thead><tbody>${zr}</tbody></table></div>
@@ -751,14 +756,14 @@ const numV=id=>{const v=$('#'+id)?.value;return v===''||v==null?null:+v};
 const parsePace=(t,f)=>{const m=String(t).trim().match(/^(\d+):(\d{1,2})$/);return m?+m[1]*60+ +m[2]:f};
 document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
  if(id==='lockForm'){const v=$('#lockIn').value.trim();if(!v)return;PASS=v;try{localStorage.setItem('lb-pass',v)}catch(e){}$('#lockMsg').textContent='Checking…';S.loaded.clear();boot();return}
- if(id==='ciForm'){const d=$('#ci_date').value||today();const v={hrv:numV('ci_hrv'),hrv7:numV('ci_hrv7'),rhr:numV('ci_rhr'),sleep:numV('ci_sleep'),bb:numV('ci_bb'),tr:numV('ci_tr'),sore:segV('sore')&&+segV('sore'),energy:segV('energy')&&+segV('energy'),knee:segV('knee')!=null?+segV('knee'):null,ill:$('#ci_ill').checked,note:$('#ci_note').value.trim(),src:'manual',at:new Date().toISOString()};
+ if(id==='ciForm'){const d=$('#ci_date').value||today();const v={hrv:numV('ci_hrv'),hrv7:numV('ci_hrv7'),rhr:numV('ci_rhr'),sleep:numV('ci_sleep'),bb:numV('ci_bb'),tr:numV('ci_tr'),wt:numV('ci_wt'),sore:segV('sore')&&+segV('sore'),energy:segV('energy')&&+segV('energy'),knee:segV('knee')!=null?+segV('knee'):null,ill:$('#ci_ill').checked,note:$('#ci_note').value.trim(),src:'manual',at:new Date().toISOString()};
   setCI(d,v);CTX=null;S.ciDate=null;toast('Saved. Plan updated.');go('today')}
  if(id==='quickForm'){const d=$('#q_date').value||today();const sp=segV('qs')||'other';const min=numV('q_min');if(!min){toast('Add the minutes');return}const knee=numV('q_knee');
   setLog(d+'#x'+Date.now().toString(36),{extra:true,st:'done',s:sp,t:$('#q_t').value.trim()||SPORT[sp]?.n||'Session',min,rpe:numV('q_rpe'),knee,note:$('#q_note').value.trim(),at:new Date().toISOString()});
   if(knee!=null){const c={...(S.ci[d]||{})};if(c.knee==null||knee>c.knee){c.knee=knee;setCI(d,c)}}CTX=null;closeSheet();render();toast('Logged');return}
  if(id==='logForm'&&S.open){const st=segV('st')||'done';setLog(S.open.key,{...(S.log[S.open.key]||{}),st,min:numV('lg_min'),rpe:numV('lg_rpe'),knee:numV('lg_knee'),note:$('#lg_note').value.trim(),at:new Date().toISOString()});
   if(numV('lg_knee')!=null){const t=today();const c={...(S.ci[t]||{})};if(c.knee==null||numV('lg_knee')>c.knee){c.knee=numV('lg_knee');setCI(t,c)}}CTX=null;toast('Logged');render();openSess(S.open.key,S.open.d)}
- if(id==='stForm'){const s=S.settings;for(const k of['lthr','bikeLthr','rhr0','ftp','kg']){const v=numV('st_'+k);if(v!=null)s[k]=v}s.thr=parsePace($('#st_thr').value,s.thr);s.css=parsePace($('#st_css').value,s.css);
+ if(id==='stForm'){const s=S.settings;s.goal=$('#st_goal').value;for(const k of['lthr','bikeLthr','rhr0','ftp','kg']){const v=numV('st_'+k);if(v!=null)s[k]=v}s.thr=parsePace($('#st_thr').value,s.thr);s.css=parsePace($('#st_css').value,s.css);
   s.races=s.races.map((r,i)=>({...r,n:$('#rn_'+i).value.trim()||r.n,d:$('#rd_'+i).value||r.d}));saveSettings();CTX=null;toast('Saved');render()}});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const txt=await f.text();importData(txt,f.name)}catch(err){toast('Could not read that file: '+(err.message||'unknown format'))}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==S.view)go(h)});
